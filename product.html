@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Product — 3dEngineeringDE</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="site-header container">
+    <a href="index.html" class="logo"><span class="logo-mark">3D</span><span class="logo-text">EngineeringDE</span></a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="products.html">Products</a>
+      <a href="cart.html" class="cart-link">Cart <span id="cart-count" class="cart-count">0</span></a>
+    </nav>
+  </header>
+
+  <main class="container product-detail">
+    <div id="product-detail" class="product-detail-grid"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <small>© 3dEngineeringDE</small>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/cart.js"></script>
+  <script>
+    // Render product by id from query string (robust with debugging)
+    console.log('product.html script start', location.href);
+    const params = new URLSearchParams(location.search);
+    const id = Number(params.get('id')) || 0;
+    const root = document.getElementById('product-detail');
+
+    // If data fails to load, mark flag and early-skip initialization (avoid top-level return)
+    let loadFailed = false;
+    try{
+      if(typeof products === 'undefined') throw new Error('products is not defined (data.js failed to load)');
+    } catch(err){
+      console.error(err);
+      root.innerHTML = '<p><strong>Error loading product data. Check console for details.</strong> <a href="products.html">Back to products</a></p>';
+      // don't throw on desktop/file protocols — stop further initialization gracefully
+      loadFailed = true;
+    }
+
+    if(!loadFailed){
+    const product = products.find(p => p.id === id);
+    if(!product){
+      console.warn('Product not found for id', id, 'available ids:', products.map(p=>p.id));
+      root.innerHTML = `<p>Product not found. Try one of these: ${products.map(p=>`<a href="product.html?id=${p.id}">${p.id} - ${p.name}</a>`).join(' | ')}</p>`;
+    } else {
+      console.log('Rendering product', product);
+      // We'll wrap rendering in try/catch so runtime errors show a visible message on the page
+      try{
+// Support per-color images: prefer imagesByColor when present
+    let selectedColor = null;
+    let currentImages = [];
+    if(product.imagesByColor){
+      selectedColor = (product.options && product.options.colors && product.options.colors[0]) || Object.keys(product.imagesByColor)[0];
+      currentImages = product.imagesByColor[selectedColor] || [FALLBACK_PICTURE];
+    } else {
+      currentImages = (product.images && product.images.length) ? product.images : [FALLBACK_PICTURE];
+    }
+
+    // alias for legacy variable usage in template and functions (kept dynamic)
+    let images = currentImages;
+
+    const thumbsHtml = currentImages.map((src, idx) => `
+        <button class="${idx === 0 ? 'thumb active' : 'thumb'}" data-index="${idx}" data-src="${src}" style="border:none;background:transparent;padding:0;margin-right:8px">
+          <img src="${src}" style="width:60px;height:48px;object-fit:cover;border-radius:6px;box-shadow:0 4px 10px rgba(0,0,0,0.06)">
+        </button>
+      `).join('');
+
+      // build options UI if product has options
+      const hasOptions = !!(product.options && (product.options.sizes || product.options.colors));
+      const sizeHtml = product.options && product.options.sizes ? `<div class="option-group"><strong>Size</strong><div class="size-options" style="margin-top:8px;display:flex;gap:8px">${product.options.sizes.map(s=>`<label class="size-label" style="display:inline-block"><input type="radio" name="size" value="${s}" class="sr-only"><button type="button" class="size-btn" aria-pressed="false">${s}</button></label>`).join('')}</div></div>` : '';
+      const colorHtml = product.options && product.options.colors ? (()=>{ const items = product.options.colors.map(c=>{ const colLower = c.toLowerCase(); const swatch = colLower === 'black' ? '#111' : colLower === 'white' ? '#fff' : colLower; return `<label class="color-label" style="display:inline-flex;align-items:center;margin-right:8px"><input type="radio" name="color" value="${c}" class="sr-only"><button type="button" class="color-pill" data-value="${c}" aria-label="${c}" style="width:36px;height:36px;border-radius:50%;border:1px solid #e6e6e6;background:${swatch}"></button></label>` }).join(''); return `<div class="option-group"><strong>Color</strong><div class="color-options" style="margin-top:8px;display:flex;align-items:center">${items}</div></div>` })() : '';
+
+      root.innerHTML = `
+      <div id="product-status" style="margin-bottom:12px;color:var(--muted)"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start">
+        <div>
+          <div class="product-image main-image" style="position:relative">
+            <button class="img-nav prev" aria-label="Previous image" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:2;border:none;background:rgba(255,255,255,0.8);padding:8px;border-radius:50%">‹</button>
+            <img id="mainImage" src="${images[0]}" alt="${product.name}" loading="eager" class="main-image-img" style="cursor:pointer">
+            <div class="image-counter" style="position:absolute;right:12px;top:12px;background:rgba(255,255,255,0.92);padding:6px 10px;border-radius:20px;font-weight:700;color:var(--accent);font-size:0.9rem"> <span id="image-index">1</span> / <span id="image-total">${images.length}</span></div>
+            <button class="img-nav next" aria-label="Next image" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:2;border:none;background:rgba(255,255,255,0.8);padding:8px;border-radius:50%">›</button>
+          </div>
+          <div class="thumbnails" style="display:flex;gap:8px;margin-top:8px">${thumbsHtml}</div>
+        </div>
+        <div>
+          <h1 class="product-title">${product.name}</h1>
+          <p class="product-desc">${product.description || ''}</p>
+          ${hasOptions ? `<div id="product-options">${colorHtml}${sizeHtml}</div>` : ''}
+          <div class="product-meta">
+            <div class="price">${product.price} €</div>
+            <button class="btn btn-primary" id="add-to-cart">Add to cart</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- modal placeholder -->
+      <div id="selectionModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-card">
+          <h3>Choose options</h3>
+          <div id="modal-options">${colorHtml}${sizeHtml}</div>
+          <div class="modal-actions">
+            <button id="cancelSelection" class="btn btn-outline">Cancel</button>
+            <button id="confirmSelection" class="btn btn-primary">Add to cart</button>
+          </div>
+        </div>
+      </div>
+      `;
+
+      document.getElementById('product-status').textContent = `Loaded product: ${product.name} (id ${product.id})`;
+      // gallery logic
+      let current = 0;
+      const showImage = (i, forcedSrc) => {
+        current = ((i % images.length) + images.length) % images.length;
+        const mainImg = document.getElementById('mainImage');
+        // prefer forcedSrc (thumbnail actual loaded src) when provided, otherwise prefer the thumbnail's img.src, otherwise use images array
+        const thumbEl = root.querySelector(`.thumbnails .thumb[data-index="${current}"]`);
+        const thumbImg = thumbEl && thumbEl.querySelector('img');
+        const srcToUse = forcedSrc || (thumbImg && thumbImg.src) || images[current];
+        if(mainImg) {
+          // load image directly (no blur); prefer eager loading for perceived snappiness
+          mainImg.loading = 'eager';
+          mainImg.src = srcToUse;
+        }
+        // update counter
+        const idxEl = document.getElementById('image-index'); if(idxEl) idxEl.textContent = (current + 1);
+        // update lightbox image if open
+        const lbImg = document.querySelector('.lightbox img'); if(lbImg) lbImg.src = srcToUse;
+        // sync active thumbnail and make sure it's visible
+        root.querySelectorAll('.thumbnails .thumb').forEach(b => b.classList.toggle('active', Number(b.dataset.index) === current));
+        const activeThumb = root.querySelector(`.thumbnails .thumb[data-index="${current}"]`);
+        if(activeThumb && typeof activeThumb.scrollIntoView === 'function'){
+          try{ activeThumb.scrollIntoView({behavior: 'smooth', inline: 'center', block: 'nearest'}); }catch(e){}
+        }
+      }; 
+
+      const rebuildThumbnails = () => {
+        const thumbs = currentImages.map((src, idx) => `
+          <button class="${idx === 0 ? 'thumb active' : 'thumb'}" data-index="${idx}" data-src="${src}" style="border:none;background:transparent;padding:0;margin-right:8px">
+            <img src="${src}" data-full="${src}" loading="lazy" style="width:60px;height:48px;object-fit:cover;border-radius:6px;box-shadow:0 4px 10px rgba(0,0,0,0.06)">
+          </button>
+        `).join('');
+        const thumbsContainer = root.querySelector('.thumbnails');
+        thumbsContainer.innerHTML = thumbs;
+
+        // helper to recalc visible images (exclude totally broken thumbnails)
+        const recalcVisibleImages = () => {
+          const visibleThumbs = Array.from(thumbsContainer.querySelectorAll('.thumb')).filter(b => !b.classList.contains('hidden'));
+          const visibleImages = visibleThumbs.map(b => {
+            const img = b.querySelector('img');
+            return (img && (img.dataset.full || img.src)) || b.dataset.src;
+          });
+          // if none valid, fall back to the global fallback picture
+          if(visibleImages.length === 0){ visibleImages.push(FALLBACK_PICTURE); }
+          // update alias used by showImage and helpers
+          images = visibleImages;
+          // update counter
+          const totalEl = document.getElementById('image-total'); if(totalEl) totalEl.textContent = visibleImages.length;
+          // ensure current is within bounds
+          if(current >= images.length) current = 0;
+          // update active thumb state
+          root.querySelectorAll('.thumbnails .thumb').forEach(b => b.classList.toggle('active', Number(b.dataset.index) === current && !b.classList.contains('hidden')));
+        };
+
+        // attach click handlers and load/error hooks
+        thumbsContainer.querySelectorAll('.thumb').forEach((btn, i) => {
+          const imgEl = btn.querySelector('img');
+          const markHidden = () => { btn.classList.add('hidden'); btn.style.display = 'none'; recalcVisibleImages(); };
+          // if image fails to load, hide the thumb (so it won't be counted as existing)
+          imgEl.addEventListener('error', () => { console.warn('thumb failed to load:', imgEl.src); markHidden(); });
+          // on load, ensure it's counted
+          imgEl.addEventListener('load', () => { btn.classList.remove('hidden'); recalcVisibleImages(); });
+          // click -> use the full src if available
+          btn.addEventListener('click', e => {
+            const idx = Number(btn.dataset.index);
+            const actualSrc = (imgEl && (imgEl.dataset.full || imgEl.src)) ? (imgEl.dataset.full || imgEl.src) : btn.dataset.src;
+            // if the clicked thumbnail is hidden due to error, ignore
+            if(btn.classList.contains('hidden')) return;
+            // compute the visible index for this thumbnail
+            const visibleThumbs = Array.from(thumbsContainer.querySelectorAll('.thumb')).filter(b => !b.classList.contains('hidden'));
+            const visibleIndex = visibleThumbs.indexOf(btn);
+            // set main image to the exact thumbnail's loaded src
+            showImage(visibleIndex, actualSrc);
+          });
+        });
+
+        // initial recalc (handles cached images as well)
+        setTimeout(recalcVisibleImages, 20);
+
+        // make sure current selection is active and visible
+        const curThumb = thumbsContainer.querySelector(`.thumb[data-index="${current}"]`);
+        if(curThumb && !curThumb.classList.contains('hidden')){ curThumb.classList.add('active'); try{ curThumb.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}); }catch(e){} }
+      };
+
+      rebuildThumbnails();
+      // ensure main image is initialized and counter updated
+      try{ showImage(0); }catch(e){ console.warn('Failed to initialize gallery showImage', e); }
+
+      root.querySelector('.img-nav.prev').addEventListener('click', () => showImage(current - 1));
+      root.querySelector('.img-nav.next').addEventListener('click', () => showImage(current + 1));
+
+      // lightbox
+      const openLightbox = () => {
+        let lb = document.querySelector('.lightbox');
+        if(!lb){
+          lb = document.createElement('div');
+          lb.className = 'lightbox';
+          lb.innerHTML = `<button class="close" aria-label="Close">✕</button>
+                          <button class="nav prev" aria-label="Previous">‹</button>
+                          <img src="${images[current]}" alt="${product.name}" />
+                          <button class="nav next" aria-label="Next">›</button>`;
+          document.body.appendChild(lb);
+          lb.querySelector('.close').addEventListener('click', () => lb.remove());
+          lb.querySelector('.nav.prev').addEventListener('click', () => { showImage(current - 1); });
+          lb.querySelector('.nav.next').addEventListener('click', () => { showImage(current + 1); });
+          lb.addEventListener('click', (e) => { if(e.target === lb) lb.remove(); });
+        } else {
+          lb.querySelector('img').src = images[current];
+        }
+        lb.classList.add('visible');
+
+        const onKey = (e) => {
+          if(e.key === 'ArrowLeft') { showImage(current - 1); }
+          else if(e.key === 'ArrowRight') { showImage(current + 1); }
+          else if(e.key === 'Escape') { lb.classList.remove('visible'); lb.remove(); document.removeEventListener('keydown', onKey); }
+        };
+        document.addEventListener('keydown', onKey);
+      };
+
+      const mainImgEl = document.getElementById('mainImage');
+      // click opens lightbox
+      mainImgEl.addEventListener('click', openLightbox);
+      // if image fails to load, show placeholder and keep the index
+      mainImgEl.addEventListener('error', () => {
+        console.warn('Product main image failed to load, using fallback picture');
+        // avoid infinite loop if fallback missing
+        if(!mainImgEl.src || mainImgEl.src.indexOf('fallback_picture') === -1){ mainImgEl.src = FALLBACK_PICTURE; }
+      });
+
+      // option selection helpers
+      const getSelectedOptions = (rootEl) => {
+        const sizeEl = rootEl.querySelector('input[name="size"]:checked');
+        const colorEl = rootEl.querySelector('input[name="color"]:checked');
+        return { size: sizeEl ? sizeEl.value : null, color: colorEl ? colorEl.value : null };
+      };
+
+      const modal = document.getElementById('selectionModal');
+      const openModal = () => { modal.classList.add('visible'); modal.setAttribute('aria-hidden','false'); };
+      const closeModal = () => { modal.classList.remove('visible'); modal.setAttribute('aria-hidden','true'); };
+
+      // Color-to-images binding (if product has imagesByColor)
+      if(product.imagesByColor){
+        // render color swatches next to thumbnails
+        const swatches = Object.keys(product.imagesByColor).map(c => `<button class="color-swatch ${c === selectedColor ? 'active' : ''}" data-color="${c}" style="border:none;background:transparent;padding:6px;border-radius:6px;">${c}</button>`).join('');
+        const thumbsParent = root.querySelector('.thumbnails');
+        thumbsParent.insertAdjacentHTML('beforebegin', `<div class="color-swatches" style="margin-top:8px;display:flex;gap:8px">${swatches}</div>`);
+
+        const setColor = (c) => {
+          if(!product.imagesByColor[c]) return;
+          selectedColor = c;
+          currentImages = product.imagesByColor[c];
+          console.log('setColor()', c, 'images:', currentImages.length, currentImages[0]);
+          // update alias for legacy code and force main image reload to first image of new color
+          images = currentImages;
+          showImage(0, currentImages[0]);
+          rebuildThumbnails();
+          // sync modal and inline option radios
+          const modalColorInput = modal.querySelector(`input[name="color"][value="${c}"]`);
+          if(modalColorInput) modalColorInput.checked = true;
+          const inlineColorInput = root.querySelector(`#product-options input[name="color"][value="${c}"]`);
+          if(inlineColorInput) inlineColorInput.checked = true;
+          // update active state for swatches and pills
+          root.querySelectorAll('.color-swatch').forEach(b => b.classList.toggle('active', b.dataset.color === c));
+          root.querySelectorAll('.color-pill').forEach(b => b.classList.toggle('active', b.dataset.value === c));
+        };
+
+        root.querySelectorAll('.color-swatch').forEach(btn => btn.addEventListener('click', e => setColor(e.currentTarget.dataset.color)));
+
+        // When color radios change in options/modal, update gallery
+        const hookColorRadios = (container) => {
+          container && container.querySelectorAll('input[name="color"]').forEach(r => r.addEventListener('change', e => setColor(e.target.value)));
+        };
+        hookColorRadios(root);
+        hookColorRadios(modal);
+
+        // --- Touch / swipe handlers for gallery and swatches ---
+        const colors = Object.keys(product.imagesByColor);
+        // swipe on main image for prev/next image
+        const mainImg = root.querySelector('#mainImage');
+        let touchStartX = 0, touchStartY = 0;
+        const threshold = 50; // px
+        mainImg.addEventListener('touchstart', (e) => {
+          const t = e.touches[0];
+          touchStartX = t.clientX; touchStartY = t.clientY;
+        }, {passive: true});
+        mainImg.addEventListener('touchend', (e) => {
+          if(!e.changedTouches || !e.changedTouches[0]) return;
+          const t = e.changedTouches[0];
+          const dx = t.clientX - touchStartX; const dy = t.clientY - touchStartY;
+          if(Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > threshold){
+            if(dx < 0) showImage(current + 1); else showImage(current - 1);
+          }
+        });
+
+        // swipe on swatches container to switch colors
+        const swatchContainer = root.querySelector('.color-swatches');
+        if(swatchContainer){
+          let sStartX = 0, sStartY = 0;
+          swatchContainer.addEventListener('touchstart', (e) => { const t = e.touches[0]; sStartX = t.clientX; sStartY = t.clientY; }, {passive:true});
+          swatchContainer.addEventListener('touchend', (e) => {
+            const t = e.changedTouches[0];
+            const dx = t.clientX - sStartX; const dy = t.clientY - sStartY;
+            if(Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > threshold){
+              const idx = colors.indexOf(selectedColor);
+              const next = ((idx + (dx < 0 ? 1 : -1)) + colors.length) % colors.length;
+              setColor(colors[next]);
+            }
+          }, {passive:true});
+        }
+
+        // make color pills and size buttons interactive and sync radios
+        const hookOptionButtons = () => {
+          // color pills
+          root.querySelectorAll('.color-pill').forEach(btn=>{
+            btn.addEventListener('click', (e)=>{
+              const val = btn.dataset.value;
+              const r = root.querySelector(`input[name="color"][value="${val}"]`);
+              if(r) r.checked = true;
+              root.querySelectorAll('.color-pill').forEach(b=>b.classList.toggle('active', b===btn));
+              if(product.imagesByColor) setColor(val);
+            });
+          });
+          // size buttons
+          root.querySelectorAll('.size-btn').forEach(btn=>{
+            btn.addEventListener('click',(e)=>{
+              const lab = btn.closest('.size-label');
+              const radio = lab && lab.querySelector('input[name="size"]');
+              if(radio) radio.checked = true;
+              root.querySelectorAll('.size-btn').forEach(b=>b.classList.toggle('active', b===btn));
+            });
+          });
+          // mirror modal pills
+          modal && modal.querySelectorAll('.color-pill').forEach(btn=> btn.addEventListener('click', ()=> {
+            const val = btn.dataset.value;
+            const r = modal.querySelector(`input[name="color"][value="${val}"]`);
+            if(r) r.checked = true;
+            modal.querySelectorAll('.color-pill').forEach(b=>b.classList.toggle('active', b===btn));
+            setColor(val);
+          }));
+          modal && modal.querySelectorAll('.size-btn').forEach(btn=> btn.addEventListener('click', ()=>{
+            const lab = btn.closest('.size-label');
+            const r = lab && lab.querySelector('input[name="size"]');
+            if(r) r.checked = true;
+            modal.querySelectorAll('.size-btn').forEach(b=>b.classList.toggle('active', b===btn));
+          }));
+        };
+
+        // call initially
+        hookOptionButtons();
+      }
+
+      // add-to-cart with option enforcement
+      const addClickHandler = () => {
+        if(!hasOptions){ addToCart(product); return; }
+        const opts = getSelectedOptions(root);
+        if(!opts.size || !opts.color){
+          // open modal to force choice
+          openModal();
+        } else {
+          addToCart(product, opts);
+        }
+      };
+
+      document.getElementById('add-to-cart').addEventListener('click', addClickHandler);
+
+      // modal actions
+      document.getElementById('cancelSelection').addEventListener('click', closeModal);
+      document.getElementById('confirmSelection').addEventListener('click', ()=>{
+        const opts = getSelectedOptions(modal);
+        if(!opts.size || !opts.color){ alert('Please select size and color to proceed.'); return; }
+        addToCart(product, opts);
+        closeModal();
+      });
+      } catch(err){
+        console.error('Error rendering product page', err);
+        root.innerHTML = `<div class="error" style="padding:20px;background:#fff;border:1px solid #eee;border-radius:8px">Error rendering product: ${err.message}. See console for details. <a href="products.html">Back to products</a></div>`;
+      }
+    }
+  }
+  </script>
+</body>
+</html>

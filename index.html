@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Elegant 3D printed objects — custom designs and high quality prints." />
+  <title>3dEngineeringDE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="icon" href="assets/images/products/logo.png" />
+</head>
+<body>
+
+  <header class="site-header container">
+    <a href="index.html" class="logo"><span class="logo-mark">3D</span><span class="logo-text">EngineeringDE</span></a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="products.html">Products</a>
+      <a href="cart.html" class="cart-link">Cart <span id="cart-count" class="cart-count">0</span></a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h2>Custom 3D Printed Objects</h2>
+      <p>Beautiful, precise, and uniquely yours — crafted with care.</p>
+    </section>
+
+    <section class="featured">
+      <h3>Featured Products</h3>
+      <div id="product-grid" class="product-grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="col">
+        <h4>About</h4>
+        <p>We design and print custom objects with premium materials.</p>
+      </div>
+      <div class="col">
+        <h4>Contact</h4>
+        <p>shop.3dengineeringde@outlook.com</p>
+      </div>
+      <div class="col newsletter">
+        <h4>Newsletter</h4>
+        <form id="newsletter-form">
+          <input type="email" placeholder="Your email" aria-label="Email">
+          <button type="submit" class="btn btn-primary">Subscribe</button>
+        </form>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <small>© 2025 3dEngineeringDE</small>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/products.js"></script>
+</body>
+</html>
